@@ -27,10 +27,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Analytics from '@/lib/analytics';
 import { showRecordingNotification } from '@/lib/recordingNotification';
 import { Button } from '@/components/ui/button';
-import { Copy, GlobeIcon, Settings } from 'lucide-react';
+import { Copy, GlobeIcon, Settings, FileAudio } from 'lucide-react';
 import { MicrophoneIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { FileImportDialog } from '@/components/FileImportDialog';
 
 
 
@@ -105,6 +106,7 @@ export default function Home() {
     }
     return true;
   });
+  const [showFileImport, setShowFileImport] = useState(false);
 
   // Permission check hook
   const { hasMicrophone, hasSystemAudio, isChecking: isCheckingPermissions, checkPermissions } = usePermissionCheck();
@@ -1709,6 +1711,17 @@ export default function Home() {
                       Language
                     </span>
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowFileImport(true)}
+                    title="Import Audio/Video Files"
+                  >
+                    <FileAudio />
+                    <span className='hidden md:inline'>
+                      Import
+                    </span>
+                  </Button>
                   </ButtonGroup>
                   {/* {showSummary && !isRecording && (
                     <>
@@ -2275,6 +2288,16 @@ export default function Home() {
         {/*     </div> */}
         {/*   )} */}        {/* </div> */}
       </div>
+
+      {/* File Import Dialog */}
+      <FileImportDialog
+        open={showFileImport}
+        onOpenChange={setShowFileImport}
+        onImportComplete={() => {
+          // Refresh meetings list
+          refetchMeetings();
+        }}
+      />
     </motion.div>
   );
 }

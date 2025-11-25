@@ -284,6 +284,39 @@ async fn get_audio_devices() -> Result<Vec<AudioDevice>, String> {
 }
 
 #[tauri::command]
+async fn import_audio_files<R: Runtime>(
+    app: AppHandle<R>,
+    file_paths: Vec<String>,
+    model_name: String,
+) -> Result<Vec<audio::ImportResult>, String> {
+    use std::path::PathBuf;
+
+    log_info!("Import audio files command called with {} files, model: {}", file_paths.len(), model_name);
+
+    // Convert string paths to PathBuf
+    let paths: Vec<PathBuf> = file_paths.iter().map(PathBuf::from).collect();
+
+    // Get recordings folder from preferences
+    let recordings_folder = audio::get_default_recordings_folder();
+
+    // Create WhisperEngine with app data directory for models
+    let app_data_dir = app.path().app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+    let models_dir = app_data_dir.join("models");
+
+    let whisper_engine = whisper_engine::WhisperEngine::new_with_models_dir(Some(models_dir))
+        .map_err(|e| format!("Failed to create Whisper engine: {}", e))?;
+
+    // Create importer
+    let importer = audio::AudioFileImporter::new(whisper_engine, None);
+
+    // Import files sequentially
+    let results = importer.import_files(&app, paths, model_name, recordings_folder).await;
+
+    Ok(results)
+}
+
+#[tauri::command]
 async fn start_recording_with_devices<R: Runtime>(
     app: AppHandle<R>,
     mic_device_name: Option<String>,
@@ -551,6 +584,7 @@ pub fn run() {
             whisper_engine::parallel_commands::prepare_audio_chunks,
             whisper_engine::parallel_commands::test_parallel_processing_setup,
             get_audio_devices,
+            import_audio_files,
             start_recording_with_devices,
             start_recording_with_devices_and_meeting,
             start_audio_level_monitoring,

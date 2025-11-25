@@ -38,6 +38,9 @@ pub mod playback_monitor; // NEW: Playback device detection for BT warnings
 // Transcription module (provider abstraction, engine management, worker pool)
 pub mod transcription;
 
+// File import module (MP3, MP4, etc.)
+pub mod file_importer;
+
 pub use devices::{
     default_input_device, default_output_device, get_device_and_config, list_audio_devices,
     parse_audio_device, trigger_audio_permission,
@@ -99,4 +102,7 @@ pub use diagnostics::{
 pub use ffmpeg_mixer::{FFmpegAudioMixer, BufferStats, RNNOISE_APPLY_ENABLED};
 
 pub use vad::{extract_speech_16k};
+
+// Export file importer
+pub use file_importer::{AudioFileImporter, FileImportProgress, ImportStatus, ImportResult};
 

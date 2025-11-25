@@ -64,6 +64,20 @@ class DatabaseManager:
                 logger.info("Added folder_path column to meetings table")
             except sqlite3.OperationalError:
                 pass  # Column already exists
+
+            # Migration: Add source_type column to existing meetings table (for imported vs recorded)
+            try:
+                cursor.execute("ALTER TABLE meetings ADD COLUMN source_type TEXT DEFAULT 'recorded'")
+                logger.info("Added source_type column to meetings table")
+            except sqlite3.OperationalError:
+                pass  # Column already exists
+
+            # Migration: Add original_file_path column to existing meetings table (for imported files)
+            try:
+                cursor.execute("ALTER TABLE meetings ADD COLUMN original_file_path TEXT")
+                logger.info("Added original_file_path column to meetings table")
+            except sqlite3.OperationalError:
+                pass  # Column already exists
             
             # Create transcripts table
             cursor.execute("""
@@ -360,7 +374,8 @@ class DatabaseManager:
                     return dict(zip([col[0] for col in cursor.description], row))
                 return None
 
-    async def save_meeting(self, meeting_id: str, title: str, folder_path: str = None):
+    async def save_meeting(self, meeting_id: str, title: str, folder_path: str = None,
+                          source_type: str = "recorded", original_file_path: str = None):
         """Save or update a meeting"""
         try:
             with sqlite3.connect(self.db_path) as conn:
@@ -371,12 +386,12 @@ class DatabaseManager:
                 existing_meeting = cursor.fetchone()
 
                 if not existing_meeting:
-                    # Create new meeting with local timestamp and folder path
+                    # Create new meeting with local timestamp, folder path, and source info
                     cursor.execute("""
-                        INSERT INTO meetings (id, title, created_at, updated_at, folder_path)
-                        VALUES (?, ?, datetime('now', 'localtime'), datetime('now', 'localtime'), ?)
-                    """, (meeting_id, title, folder_path))
-                    logger.info(f"Saved meeting {meeting_id} with folder_path: {folder_path}")
+                        INSERT INTO meetings (id, title, created_at, updated_at, folder_path, source_type, original_file_path)
+                        VALUES (?, ?, datetime('now', 'localtime'), datetime('now', 'localtime'), ?, ?, ?)
+                    """, (meeting_id, title, folder_path, source_type, original_file_path))
+                    logger.info(f"Saved meeting {meeting_id} (source_type={source_type}) with folder_path: {folder_path}")
                 else:
                     # If we get here and meeting exists, throw error since we don't want duplicates
                     raise Exception(f"Meeting with ID {meeting_id} already exists")
@@ -466,7 +481,7 @@ class DatabaseManager:
         """Get all meetings with basic information"""
         async with self._get_connection() as conn:
             cursor = await conn.execute("""
-                SELECT id, title, created_at
+                SELECT id, title, created_at, source_type, original_file_path
                 FROM meetings
                 ORDER BY created_at DESC
             """)
@@ -474,7 +489,9 @@ class DatabaseManager:
             return [{
                 'id': row[0],
                 'title': row[1],
-                'created_at': row[2]
+                'created_at': row[2],
+                'source_type': row[3] if row[3] else 'recorded',  # Default to 'recorded' for old entries
+                'original_file_path': row[4]
             } for row in rows]
 
     async def delete_meeting(self, meeting_id: str):

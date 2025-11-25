@@ -16,6 +16,8 @@ interface SidebarItem {
 export interface CurrentMeeting {
   id: string;
   title: string;
+  source_type?: 'recorded' | 'imported';
+  original_file_path?: string;
 }
 
 // Search result type for transcript search
@@ -86,10 +88,12 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const fetchMeetings = React.useCallback(async () => {
     if (serverAddress) {
       try {
-        const meetings = await invoke('api_get_meetings') as Array<{id: string, title: string}>;
+        const meetings = await invoke('api_get_meetings') as Array<{id: string, title: string, source_type?: string, original_file_path?: string}>;
         const transformedMeetings = meetings.map((meeting: any) => ({
           id: meeting.id,
-          title: meeting.title
+          title: meeting.title,
+          source_type: meeting.source_type || 'recorded',
+          original_file_path: meeting.original_file_path
         }));
         setMeetings(transformedMeetings);
         Analytics.trackBackendConnection(true);
