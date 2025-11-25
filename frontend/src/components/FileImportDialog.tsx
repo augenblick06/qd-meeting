@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { listen } from '@tauri-apps/api/event';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -67,7 +67,7 @@ export function FileImportDialog({ open, onOpenChange, onImportComplete }: FileI
 
   const handleSelectFiles = async () => {
     try {
-      const selected = await open({
+      const selected = await openDialog({
         multiple: true,
         filters: [{
           name: 'Audio/Video Files',
